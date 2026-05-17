@@ -46,8 +46,8 @@ export function BottomNav() {
   const pathname = usePathname();
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 z-40">
-      <div className="max-w-lg mx-auto flex items-center justify-around h-14">
+    <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 z-40" style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}>
+      <div className="max-w-2xl mx-auto flex items-center justify-around h-14">
         {tabs.map((tab) => {
           const isActive = tab.href === "/" ? pathname === "/" : pathname.startsWith(tab.href);
           return (

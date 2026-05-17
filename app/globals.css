@@ -9,8 +9,3 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
-
-/* 移动端安全区域 */
-body {
-  padding-bottom: env(safe-area-inset-bottom);
-}

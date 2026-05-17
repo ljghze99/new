@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx create-next-app@latest:*)",
+      "Bash(cp -r /c/Users/31870/Desktop/time-temp/* /c/Users/31870/Desktop/time/)",
+      "Bash(cp -r /c/Users/31870/Desktop/time-temp/.* /c/Users/31870/Desktop/time/)",
+      "Bash(rm -rf /c/Users/31870/Desktop/time-temp)",
+      "Bash(npm install:*)",
+      "Bash(npm run:*)",
+      "Bash(curl -s -X POST http://localhost:3000/api/categories -H \"Content-Type: application/json\" -d '{\"name\":\"测试分类\",\"color\":\"#3B82F6\"}')"
+    ]
+  }
+}
