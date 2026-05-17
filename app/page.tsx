@@ -7,9 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { useCategories } from "@/hooks/use-categories";
 import { useTasks } from "@/hooks/use-tasks";
-import { useTimerStore } from "@/stores/timer-store";
 import { formatDuration } from "@/lib/utils";
-import type { Task, Category } from "@/types";
+import type { Task } from "@/types";
 
 // 计时器状态持久化到 localStorage
 type SessionState = {
@@ -42,15 +41,14 @@ function clearSession() {
 type LapRecord = {
   taskId: string;
   taskName: string;
-  duration: number; // 本段时长（秒）
-  totalTime: number; // 累计总时间（秒）
+  duration: number;
+  totalTime: number;
 };
 
 export default function HomePage() {
   const { data: categories, isLoading: catLoading } = useCategories();
   const { data: allTasks } = useTasks();
 
-  // 计时器状态
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>("");
   const [offsetSeconds, setOffsetSeconds] = useState(0);
   const [status, setStatus] = useState<"idle" | "running">("idle");
@@ -69,7 +67,6 @@ export default function HomePage() {
       setOffsetSeconds(session.offsetSeconds);
       setStatus("running");
       setStartTimestamp(session.startTimestamp);
-      // 恢复分段记录
       const savedLaps = localStorage.getItem("timer-laps");
       if (savedLaps) {
         try { setLaps(JSON.parse(savedLaps)); } catch {}
@@ -77,14 +74,11 @@ export default function HomePage() {
     }
   }, []);
 
-  // 计算实时已用时间
   const getElapsed = useCallback((): number => {
     if (!startTimestamp) return offsetSeconds;
-    const now = Date.now();
-    return Math.floor((now - startTimestamp) / 1000) + offsetSeconds;
+    return Math.floor((Date.now() - startTimestamp) / 1000) + offsetSeconds;
   }, [startTimestamp, offsetSeconds]);
 
-  // 更新显示
   useEffect(() => {
     if (status === "running") {
       setDisplayTime(formatDuration(getElapsed()));
@@ -102,21 +96,18 @@ export default function HomePage() {
     };
   }, [status, getElapsed]);
 
-  // 保存分段到 localStorage
   useEffect(() => {
     if (laps.length > 0) {
       localStorage.setItem("timer-laps", JSON.stringify(laps));
     }
   }, [laps]);
 
-  // 获取当前分类下的任务
   const filteredTasks = (allTasks || []).filter(
     (t) => t.categoryId === selectedCategoryId && t.status === "pending"
   );
 
   const selectedCategory = categories?.find((c) => c.id === selectedCategoryId);
 
-  // 开始计时
   const handleStart = () => {
     if (!selectedCategoryId) {
       alert("请先选择分类");
@@ -136,9 +127,7 @@ export default function HomePage() {
     });
   };
 
-  // 停止计时（保留分段记录）
   const handleStop = () => {
-    // 保存最终时间到显示
     if (status === "running") {
       setDisplayTime(formatDuration(getElapsed()));
     }
@@ -146,27 +135,9 @@ export default function HomePage() {
     setStartTimestamp(null);
     setOffsetSeconds(0);
     clearSession();
-    // 不清空 laps，保留分段记录可见
   };
 
-  // 记录分段 — 弹出任务选择
-  const handleLap = () => {
-    if (status !== "running") {
-      alert("请先开始计时");
-      return;
-    }
-    if (!selectedCategoryId) {
-      alert("请先选择分类");
-      return;
-    }
-    if (filteredTasks.length === 0) {
-      alert("该分类下没有任务");
-      return;
-    }
-    setShowTaskModal(true);
-  };
-
-  // 选择任务记录分段
+  // 选择任务记录分段（内联，不用弹窗）
   const handleSelectTask = async (task: Task) => {
     const elapsed = getElapsed();
     const lastLapTotal = laps.length > 0 ? laps[laps.length - 1].totalTime : 0;
@@ -180,26 +151,17 @@ export default function HomePage() {
     };
 
     setLaps((prev) => [...prev, lap]);
-    setShowTaskModal(false);
 
-    // 保存分段到飞书
     try {
       await fetch(`/api/tasks/${task.id}/segment`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          elapsedSeconds: lapDuration,
-          note: "",
-        }),
+        body: JSON.stringify({ elapsedSeconds: lapDuration, note: "" }),
       });
-
-      // 更新任务的 totalDuration
       await fetch(`/api/tasks/${task.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          totalDuration: task.totalDuration + lapDuration,
-        }),
+        body: JSON.stringify({ totalDuration: task.totalDuration + lapDuration }),
       });
     } catch {
       console.error("保存分段记录失败");
@@ -220,7 +182,7 @@ export default function HomePage() {
         {/* 页头 */}
         <h1 className="text-xl font-bold text-slate-800 mb-6">任务计时</h1>
 
-        {/* 选择分类 */}
+        {/* 分类选择（始终显示，计时中 disabled） */}
         <div className="bg-white rounded-xl border border-slate-200 p-4 mb-4">
           <label className="block text-sm font-semibold text-slate-700 mb-2">选择分类</label>
           <select
@@ -237,17 +199,14 @@ export default function HomePage() {
             ))}
           </select>
 
-          {/* 显示该分类下的任务 */}
-          {selectedCategoryId && (
+          {/* 未计时时显示该分类下的任务列表 */}
+          {status === "idle" && selectedCategoryId && (
             <div className="mt-3">
               <label className="block text-xs font-medium text-slate-500 mb-1.5">该分类下的任务</label>
               {filteredTasks.length > 0 ? (
                 <div className="space-y-1.5">
                   {filteredTasks.map((task) => (
-                    <div
-                      key={task.id}
-                      className="px-3 py-2 bg-slate-50 rounded-lg text-sm text-slate-700"
-                    >
+                    <div key={task.id} className="px-3 py-2 bg-slate-50 rounded-lg text-sm text-slate-700">
                       {task.title}
                     </div>
                   ))}
@@ -258,7 +217,7 @@ export default function HomePage() {
             </div>
           )}
 
-          {/* 时间偏移 */}
+          {/* 时间偏移（始终显示，计时中 disabled） */}
           <div className="mt-3">
             <label className="block text-xs font-medium text-slate-500 mb-1.5">起始时间偏移（秒）</label>
             <input
@@ -290,7 +249,7 @@ export default function HomePage() {
               </Button>
             ) : (
               <>
-                <Button size="lg" onClick={handleLap}>
+                <Button size="lg" onClick={() => setShowTaskModal(true)}>
                   <svg className="w-5 h-5 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12" />
                   </svg>
@@ -307,7 +266,22 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* 分段记录列表 */}
+        {/* 任务选择弹窗 */}
+        <Modal open={showTaskModal} onClose={() => setShowTaskModal(false)} title="选择任务记录分段">
+          <div className="space-y-2 max-h-60 overflow-y-auto">
+            {filteredTasks.map((task) => (
+              <button
+                key={task.id}
+                onClick={() => { handleSelectTask(task); setShowTaskModal(false); }}
+                className="w-full text-left px-4 py-3 rounded-xl bg-slate-50 hover:bg-blue-50 hover:text-blue-700 text-sm font-medium text-slate-700 transition-colors"
+              >
+                {task.title}
+              </button>
+            ))}
+          </div>
+        </Modal>
+
+        {/* 分段记录列表（始终显示） */}
         {laps.length > 0 && (
           <div className="bg-white rounded-xl border border-slate-200 p-4">
             <h2 className="text-sm font-semibold text-slate-700 mb-3">分段记录</h2>
@@ -331,21 +305,6 @@ export default function HomePage() {
           </div>
         )}
       </div>
-
-      {/* 任务选择弹窗 */}
-      <Modal open={showTaskModal} onClose={() => setShowTaskModal(false)} title="选择任务">
-        <div className="space-y-2">
-          {filteredTasks.map((task) => (
-            <button
-              key={task.id}
-              onClick={() => handleSelectTask(task)}
-              className="w-full text-left px-4 py-3 rounded-xl bg-slate-50 hover:bg-blue-50 hover:text-blue-700 text-sm font-medium text-slate-700 transition-colors"
-            >
-              {task.title}
-            </button>
-          ))}
-        </div>
-      </Modal>
     </AppShell>
   );
 }
