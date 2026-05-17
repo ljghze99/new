@@ -13,7 +13,7 @@ export default function StatsPage() {
 
   return (
     <AppShell>
-      <div className="p-4">
+      <div className="p-4 md:p-6 lg:p-8 max-w-4xl mx-auto">
         {/* 页头 */}
         <h1 className="text-xl font-bold text-slate-800 mb-6">数据统计</h1>
 

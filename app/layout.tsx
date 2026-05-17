@@ -36,7 +36,7 @@ export default function RootLayout({
       <head>
         <link rel="manifest" href="/manifest.webmanifest" />
       </head>
-      <body className="min-h-full flex flex-col bg-slate-50 text-slate-800 font-sans">
+      <body className="min-h-full flex flex-col bg-white text-slate-800 font-sans">
         <QueryProvider>
           <ServiceWorkerRegistrar />
           {children}

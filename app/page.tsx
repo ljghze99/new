@@ -216,7 +216,7 @@ export default function HomePage() {
 
   return (
     <AppShell>
-      <div className="p-4">
+      <div className="p-4 md:p-6 lg:p-8 max-w-4xl mx-auto">
         {/* 页头 */}
         <h1 className="text-xl font-bold text-slate-800 mb-6">任务计时</h1>
 

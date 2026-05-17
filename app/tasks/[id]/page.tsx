@@ -66,7 +66,7 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
 
   return (
     <AppShell>
-      <div className="p-4">
+      <div className="p-4 md:p-6 lg:p-8 max-w-4xl mx-auto">
         {/* 返回按钮 */}
         <Link
           href="/tasks"

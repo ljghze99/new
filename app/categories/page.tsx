@@ -39,7 +39,7 @@ export default function CategoriesPage() {
 
   return (
     <AppShell>
-      <div className="p-4">
+      <div className="p-4 md:p-6 lg:p-8 max-w-4xl mx-auto">
         {/* 页头 */}
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-xl font-bold text-slate-800">分类管理</h1>
